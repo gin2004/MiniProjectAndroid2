@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -14,6 +15,7 @@ import com.example.miniproject2.adapters.CategoryAdapter;
 import com.example.miniproject2.adapters.ProductAdapter;
 import com.example.miniproject2.database.AppDatabase;
 import com.example.miniproject2.database.entities.Category;
+import com.example.miniproject2.database.entities.Order;
 import com.example.miniproject2.database.entities.Product;
 import com.example.miniproject2.database.entities.User;
 import com.example.miniproject2.utils.UserSession;
@@ -23,7 +25,7 @@ import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private TextView tvWelcome;
-    private Button btnLogin, btnLogout, btnAll;
+    private Button btnLogin, btnLogout, btnAll, btnMyOrder;
     private RecyclerView rvCategories, rvProducts;
     private AppDatabase db;
     private UserSession session;
@@ -43,6 +45,7 @@ public class MainActivity extends AppCompatActivity {
         tvWelcome = findViewById(R.id.tvWelcome);
         btnLogin = findViewById(R.id.btnLogin);
         btnLogout = findViewById(R.id.btnLogout);
+        btnMyOrder = findViewById(R.id.btnMyOrder);
         btnAll = findViewById(R.id.btnAll);
         rvCategories = findViewById(R.id.rvCategories);
         rvProducts = findViewById(R.id.rvProducts);
@@ -68,6 +71,23 @@ public class MainActivity extends AppCompatActivity {
             btnAll.setAlpha(1.0f);
         });
 
+        btnMyOrder.setOnClickListener(v -> {
+            if (session.isLoggedIn()) {
+                AppDatabase.databaseWriteExecutor.execute(() -> {
+                    Order pendingOrder = db.orderDao().getPendingOrderByUser(session.getUserId());
+                    runOnUiThread(() -> {
+                        if (pendingOrder != null) {
+                            Intent intent = new Intent(this, CheckoutActivity.class);
+                            intent.putExtra("orderId", pendingOrder.orderId);
+                            startActivity(intent);
+                        } else {
+                            Toast.makeText(this, "Your cart is empty", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                });
+            }
+        });
+
         btnLogin.setOnClickListener(v -> startActivity(new Intent(this, LoginActivity.class)));
         btnLogout.setOnClickListener(v -> {
             session.logout();
@@ -89,10 +109,12 @@ public class MainActivity extends AppCompatActivity {
             tvWelcome.setText("Hello, " + session.getUsername());
             btnLogin.setVisibility(View.GONE);
             btnLogout.setVisibility(View.VISIBLE);
+            btnMyOrder.setVisibility(View.VISIBLE);
         } else {
             tvWelcome.setText("Welcome!");
             btnLogin.setVisibility(View.VISIBLE);
             btnLogout.setVisibility(View.GONE);
+            btnMyOrder.setVisibility(View.GONE);
         }
     }
 

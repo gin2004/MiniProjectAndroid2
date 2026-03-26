@@ -75,14 +75,15 @@ public class CheckoutActivity extends AppCompatActivity {
             for (OrderDetail detail : details) {
                 Product product = db.productDao().getProductById(detail.productId);
                 if (product != null) {
-                    checkoutItems.add(new CheckoutItem(product.productName, product.price));
-                    total += product.price;
+                    double subtotal = product.price * detail.quantity;
+                    checkoutItems.add(new CheckoutItem(product.productName, product.price, detail.quantity, subtotal));
+                    total += subtotal;
                 }
             }
             final double finalTotal = total;
             runOnUiThread(() -> {
                 adapter.notifyDataSetChanged();
-                tvTotal.setText(String.format("Total: $%.2f", finalTotal));
+                tvTotal.setText(String.format("$%.2f", finalTotal));
             });
         });
     }
@@ -90,9 +91,14 @@ public class CheckoutActivity extends AppCompatActivity {
     private static class CheckoutItem {
         String name;
         double price;
-        CheckoutItem(String name, double price) {
+        int quantity;
+        double subtotal;
+
+        CheckoutItem(String name, double price, int quantity, double subtotal) {
             this.name = name;
             this.price = price;
+            this.quantity = quantity;
+            this.subtotal = subtotal;
         }
     }
 
@@ -114,7 +120,9 @@ public class CheckoutActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             CheckoutItem item = items.get(position);
             holder.tvName.setText(item.name);
-            holder.tvPrice.setText(String.format("$%.2f", item.price));
+            holder.tvPrice.setText(String.format("$%.2f each", item.price));
+            holder.tvQuantity.setText("x" + item.quantity);
+            holder.tvSubtotal.setText(String.format("$%.2f", item.subtotal));
         }
 
         @Override
@@ -123,11 +131,13 @@ public class CheckoutActivity extends AppCompatActivity {
         }
 
         static class ViewHolder extends RecyclerView.ViewHolder {
-            TextView tvName, tvPrice;
+            TextView tvName, tvPrice, tvQuantity, tvSubtotal;
             ViewHolder(View itemView) {
                 super(itemView);
                 tvName = itemView.findViewById(R.id.tvCheckoutProductName);
                 tvPrice = itemView.findViewById(R.id.tvCheckoutProductPrice);
+                tvQuantity = itemView.findViewById(R.id.tvCheckoutQuantity);
+                tvSubtotal = itemView.findViewById(R.id.tvCheckoutSubtotal);
             }
         }
     }

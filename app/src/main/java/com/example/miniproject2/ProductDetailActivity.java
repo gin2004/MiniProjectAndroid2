@@ -69,24 +69,27 @@ public class ProductDetailActivity extends AppCompatActivity {
         AppDatabase.databaseWriteExecutor.execute(() -> {
             int userId = session.getUserId();
             Order pendingOrder = db.orderDao().getPendingOrderByUser(userId);
-            long orderId;
+            int orderId;
             if (pendingOrder == null) {
                 String currentDate = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date());
                 Order newOrder = new Order(userId, currentDate, "Pending");
-                orderId = db.orderDao().insert(newOrder);
+                orderId = (int) db.orderDao().insert(newOrder);
             } else {
                 orderId = pendingOrder.orderId;
             }
 
-            OrderDetail detail = new OrderDetail((int) orderId, productId, 1);
-            db.orderDetailDao().insert(detail);
+            OrderDetail existingDetail = db.orderDetailDao().getDetailByOrderAndProduct(orderId, productId);
+            if (existingDetail != null) {
+                existingDetail.quantity += 1;
+                db.orderDetailDao().update(existingDetail);
+            } else {
+                OrderDetail detail = new OrderDetail(orderId, productId, 1);
+                db.orderDetailDao().insert(detail);
+            }
 
             runOnUiThread(() -> {
                 Toast.makeText(this, "Added to cart!", Toast.LENGTH_SHORT).show();
-                // Flow: Continue shopping or checkout?
-                // For simplicity, let's ask or just go to checkout.
-                // Requirement says: "Yes -> quay lại danh sách Products, No -> Thanh toán (Checkout)"
-                showCheckoutOption((int) orderId);
+                showCheckoutOption(orderId);
             });
         });
     }

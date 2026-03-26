@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/btnCategory"
     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
-    android:textAllCaps="false" />
+    android:textAllCaps="false"
+    app:cornerRadius="24dp"
+    android:textColor="@color/blue_dark"
+    app:strokeColor="@color/blue_medium"
+    app:rippleColor="@color/blue_light" />
